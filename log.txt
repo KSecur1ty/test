@@ -97,4 +97,8 @@ with open(LOG_FILE, "r") as f:
                 batch = []
                 last_flush = now
 
- 
+            except Exception as e:
+                print(f"Upload failed: {e}")
+
+        if not line:
+            time.sleep(0.2)
