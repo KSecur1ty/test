@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My £378k Goal Tracker</title>
+    <style>
+        :root {
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --primary: #4a7c59;
+            --primary-light: #68b0ab;
+            --text: #2b3a42;
+            --text-light: #6c757d;
+            --border-radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px 24px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .total-saved {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 16px;
+        }
+
+        .progress-container {
+            background: #eef2f5;
+            border-radius: 20px;
+            height: 14px;
+            width: 100%;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--primary-light), var(--primary));
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-out;
+            border-radius: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 28px;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #eef2f5;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            -webkit-appearance: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary-light);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:active {
+            background: #3b6347;
+        }
+
+        .history-title {
+            text-align: left;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .clear-btn {
+            background: none;
+            color: #d9534f;
+            border: none;
+            padding: 0;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .history-list {
+            list-style: none;
+            max-height: 150px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f3f5;
+            font-size: 0.9rem;
+        }
+
+        .history-date {
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Savings Tracker</h1>
+        <p class="subtitle">Target: £378,000</p>
+        
+        <div class="total-saved" id="totalSaved">£0</div>
+        
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div class="stats">
+            <span id="percentage">0% completed</span>
+            <span id="remaining">£378,000 left</span>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="amountInput" placeholder="Enter amount (£)" inputmode="decimal">
+            <button onclick="addSavings()">Add</button>
+        </div>
+
+        <div class="history-title">
+            <span>Recent Contributions</span>
+            <button class="clear-btn" onclick="clearAll()">Reset</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+    </div>
+
+    <script>
+        const GOAL = 378000;
+        let savedRecords = JSON.parse(localStorage.getItem('savings_records')) || [];
+
+        function updateUI() {
+            const total = savedRecords.reduce((sum, record) => sum + record.amount, 0);
+            const percentage = Math.min((total / GOAL) * 100, 100).toFixed(1);
+            const remaining = Math.max(GOAL - total, 0);
+
+            document.getElementById('totalSaved').innerText = '£' + total.toLocaleString('en-GB');
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('percentage').innerText = percentage + '% completed';
+            document.getElementById('remaining').innerText = '£' + remaining.toLocaleString('en-GB') + ' left';
+
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            
+            [...savedRecords].reverse().forEach(record => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `
+                    <span>+ £${record.amount.toLocaleString('en-GB')}</span>
+                    <span class="history-date">${record.date}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function addSavings() {
+            const input = document.getElementById('amountInput');
+            const amount = parseFloat(input.value);
+
+            if (isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount.');
+                return;
+            }
+
+            const newRecord = {
+                amount: amount,
+                date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' })
+            };
+
+            savedRecords.push(newRecord);
+            localStorage.setItem('savings_records', JSON.stringify(savedRecords));
+            input.value = '';
+            updateUI();
+        }
+
+        function clearAll() {
+            if (confirm('Are you sure you want to reset your tracker? This deletes all history.')) {
+                savedRecords = [];
+                localStorage.removeItem('savings_records');
+                updateUI();
+            }
+        }
+
+        // Run UI update on initial load
+        updateUI();
+    </script>
+</body>
+</html>
